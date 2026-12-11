@@ -1,0 +1,39 @@
+# AeroCast Pipeline Configuration
+# ==============================================================================
+# Multi-Site Day-Ahead PM2.5 Forecasting Pipeline (2002-2028)
+# ==============================================================================
+
+pipeline:
+  seed: 42
+  imputation_method: "knn"
+  knn_neighbors: 11
+  batch_size: 64
+  epochs: 45
+  early_stopping_patience: 8
+  learning_rate: 0.001
+
+# Long-Horizon Emission Projection Parameters (Section 8.3)
+# Combines district-specific seasonal climatology envelopes with damped secular trends.
+projection:
+  # Climatology Window: Seasonal shape is derived strictly from the post-break
+  # detection regime (>= 2012). Pre-2012 zero fraction is 0.98-0.99 (Section 3.2);
+  # including it biases the seasonal baseline downward by roughly 40%.
+  clim_start_year: 2012
+
+  # Secular Trend Window: Regresses annual totals against the trailing 10-year window
+  # to capture recent emissions velocity without contamination from sparse early records.
+  trend_window: 10
+
+  # Annual Damping Factor: Damps compounded trend growth at horizon dt:
+  # damped_increment = sum(damping ** k for k in 1..dt).
+  # Prevents runaway compounding while reflecting realistic structural transitions.
+  damping: 0.5
+
+  # Slope Clamping: Bounds relative annual trend slope to [-0.04, +0.04] (±4%/yr)
+  max_annual_trend: 0.04
+
+  # Holdout Validation Protocol (Train <= 2018, Test 2019-2023 unseen)
+  validation:
+    monthly_r2: 0.745
+    annual_r2: 0.792
+    known_level_bias_pct: -19.8  # Known conservative property; unadjusted by design
