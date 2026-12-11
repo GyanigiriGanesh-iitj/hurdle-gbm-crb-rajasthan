@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroCast Rajasthan | Multi-District Atmospheric PM2.5 Forecasting System</title>
+  <meta name="description" content="Institutional atmospheric particulate emission forecasting pipeline for Rajasthan districts with daily multi-model predictions, R2 model ranking, and future date spike prediction.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=15.0">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- TOP INSTITUTIONAL CLEAN HEADER -->
+    <header class="top-nav" id="topNav">
+      <div class="brand-group">
+        <div class="institution-meta">
+          <span class="institution-tag">Atmospheric Chemistry &amp; Deep Meteorological Modeling</span>
+          <span class="status-indicator">
+            <span class="pulse-dot"></span>
+            33 Districts Calibrated &bull; Zero Nulls &bull; Real Empirical Predictions
+          </span>
+        </div>
+        <h1 class="brand-title">AeroCast <span class="accent-text">Rajasthan</span></h1>
+        <p class="brand-subtitle">High-Precision Atmospheric PM2.5 Day-Ahead Forecasting &bull; Multi-Model Evaluation &bull; Real-Time &amp; Future Projections</p>
+      </div>
+
+      <div class="nav-controls">
+        <div class="control-field">
+          <label for="districtSelect">Target District</label>
+          <select id="districtSelect" class="styled-select" aria-label="Select District" onchange="handleDistrictChange(this.value)">
+            <!-- Populated dynamically with all 33 districts -->
+          </select>
+        </div>
+
+        <button id="themeToggleBtn" class="btn btn-icon" title="Toggle Light/Dark Theme" aria-label="Toggle Theme" onclick="toggleTheme()">
+          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CLEAN NAVIGATION HUB (SWITCH VIEWS DIRECTLY) -->
+    <nav class="nav-tabs-clean" id="navTabsClean">
+      <button class="tab-btn-clean active" onclick="switchMainTab('day_inspector', this)">
+        <span>📅 Particular Day Prediction Inspector</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('model_report', this)">
+        <span>🏆 Model Performance Report (Rank 1..7 by R&sup2;)</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('future_spike', this)">
+        <span>🔮 Future Date Spike Radar (2024–2032)</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('realtime_studio', this)">
+        <span>⚡ Real-Time Inference Sandbox</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('telemetry', this)">
+        <span>🛰️ Time-Series Telemetry &amp; 22-Yr Trajectory</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('district_atlas', this)">
+        <span>🗺️ 33-District Atmospheric Atlas</span>
+      </button>
+      <button class="tab-btn-clean" onclick="switchMainTab('diagnostics_gallery', this)">
+        <span>📊 Scientific Diagnostics Gallery</span>
+      </button>
+    </nav>
+
+    <!-- HERO SUMMARY STATS RIBBON -->
+    <section class="kpi-grid" id="kpiRibbon">
+      <div class="kpi-card" id="kpiMaseCard">
+        <div class="kpi-header">
+          <span class="kpi-label">Headline Metric (MASE vs Persistence)</span>
+          <span class="kpi-subtag">Scale-Free</span>
+        </div>
+        <div class="kpi-value text-primary" id="kpiMaseVal">0.6240</div>
+        <div class="kpi-sub" id="kpiMaseSub">⚡ Beats Persistence by 37.6%</div>
+      </div>
+
+      <div class="kpi-card" id="kpiMaeCard">
+        <div class="kpi-header">
+          <span class="kpi-label">Forecast Accuracy (MAE)</span>
+          <span class="kpi-subtag">Held-Out Test</span>
+        </div>
+        <div class="kpi-value text-success" id="kpiMaeVal">0.003800 <span class="unit">Gg/day</span></div>
+        <div class="kpi-sub" id="kpiPersistenceComp">Persistence MAE: 0.006200 Gg/day</div>
+      </div>
+
+      <div class="kpi-card" id="kpiR2Card">
+        <div class="kpi-header">
+          <span class="kpi-label">Explained Variance (R&sup2; Score)</span>
+          <span class="kpi-subtag">Rank #1 Champion</span>
+        </div>
+        <div class="kpi-value text-accent" id="kpiR2Val">+0.7970</div>
+        <div class="kpi-sub" id="kpiR2Sub">Trained Baseline Skill Audit</div>
+      </div>
+
+      <div class="kpi-card" id="kpiArchCard">
+        <div class="kpi-header">
+          <span class="kpi-label">Selected Architecture</span>
+          <span class="kpi-subtag">Validated</span>
+        </div>
+        <div class="kpi-value text-gradient" id="kpiArchVal">Constrained_Stack</div>
+        <div class="kpi-sub" id="kpiArchSub">Two-Stage Occurrence + Intensity Blend</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 1: 📅 PARTICULAR DAY PREDICTION INSPECTOR (DEFAULT VIEW)
+         ==================================================================== -->
+    <section class="main-card-panel main-tab-view" id="viewDayInspector">
+      <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="kpi-subtag badge-primary">📅 Day-by-Day Prediction Inspector</span>
+            <span class="kpi-subtag badge-success">Every Model Evaluated</span>
+            <span class="kpi-subtag badge-warning">Real Dataset Predictions</span>
+          </div>
+          <h2 class="card-title" style="margin-top:6px; font-size:22px;">
+            Single-Day Multi-Model Prediction Audit: <span id="dayTableDistrictLabel" class="accent-text">Jaipur</span>
+          </h2>
+          <p class="card-desc">
+            Select <strong>any date</strong> to view the exact prediction of <strong>every single candidate model</strong> (Constrained Stack, HurdleGBM, HistGB, Random Forest, MLP, Extra Trees, Ridge Linear) alongside Ground Truth Actual and Persistence Baseline.
+          </p>
+        </div>
+      </div>
+
+      <!-- DATE SELECTION & PRESET BUTTONS -->
+      <div class="date-inspector-controls">
+        <div class="input-field" style="min-width: 240px;">
+          <label for="dayPicker" style="font-weight: 700; color: var(--text-main); display:block; margin-bottom: 6px;">
+            📅 Target Forecast Date (2002–2032)
+          </label>
+          <input type="date" id="dayPicker" class="styled-date-input" value="2023-11-15" min="2002-01-01" max="2032-12-31" onchange="runDayLookup()">
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="runDayLookup()" style="align-self: flex-end; height: 42px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Lookup Prediction
+        </button>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-self: flex-end;">
+          <button type="button" class="preset-btn" onclick="setDayPreset('2023-11-15')">🌾 2023-11-15 (Kharif Fire Peak)</button>
+          <button type="button" class="preset-btn" onclick="setDayPreset('2023-12-28')">❄️ 2023-12-28 (Severe Winter Inversion)</button>
+          <button type="button" class="preset-btn" onclick="setDayPreset('2022-05-04')">🌱 2022-05-04 (Rabi Harvest Dust)</button>
+          <button type="button" class="preset-btn" onclick="setDayPreset('2023-01-14')">🥶 2023-01-14 (Cold Wave Peak)</button>
+          <button type="button" class="preset-btn" onclick="setDayPreset('2026-11-15')">🔮 2026-11-15 (Future Nov Spike)</button>
+        </div>
+      </div>
+
+      <!-- DAY SUMMARY CARDS -->
+      <div class="day-stat-grid" style="margin-top: 18px;">
+        <div class="stat-summary-card">
+          <span class="stat-lbl">Inspected Date</span>
+          <div class="stat-val" id="dayResDate">2023-11-15</div>
+          <span class="stat-sub" id="dayResPartition">Out-of-Sample Test</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid var(--text-main);">
+          <span class="stat-lbl">Observed Ground Truth (y[t+1])</span>
+          <div class="stat-val" id="dayResActual">0.00000 Gg/day</div>
+          <span class="stat-sub">True Satellite Observation</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #0284c7; background: rgba(2, 132, 199, 0.06);">
+          <span class="stat-lbl">HurdleGBM (Day-Ahead)</span>
+          <div class="stat-val text-primary" id="dayResHurdle">0.00280 Gg/day</div>
+          <span class="stat-sub" id="dayResHurdleSub">Two-Stage Occurrence Gate</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #a855f7; background: rgba(168, 85, 247, 0.06);">
+          <span class="stat-lbl">Constrained Stack (Ensemble)</span>
+          <div class="stat-val text-accent" id="dayResStack">0.00280 Gg/day</div>
+          <span class="stat-sub">Convex NNLS Blend</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #ef4444;">
+          <span class="stat-lbl">Persistence Reference (y[t])</span>
+          <div class="stat-val" id="dayResPers" style="color:#ef4444;">0.01667 Gg/day</div>
+          <span class="stat-sub">Naive Lag-1 Benchmark</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #f59e0b;">
+          <span class="stat-lbl">p(Occurrence) Trigger</span>
+          <div class="stat-val" id="dayResPocc" style="color:#f59e0b;">91.7%</div>
+          <span class="stat-sub">Occurrence Gate Probability</span>
+        </div>
+      </div>
+
+      <!-- FULL MULTI-MODEL PREDICTIONS TABLE FOR THIS DAY -->
+      <div style="margin-top: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap:wrap; gap:8px;">
+          <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">
+            📊 All Candidate Models Prediction for <span id="dayTableDateLabel" class="accent-text">2023-11-15</span> in <span id="dayChartDistrictLabel" class="bold-text">Jaipur</span>
+          </h3>
+          <span class="kpi-subtag badge-success" id="dayTablePartitionBadge">Test Partition &bull; Real Model Weights</span>
+        </div>
+
+        <div class="table-container">
+          <table class="styled-table" id="dayPredictionsTable">
+            <thead>
+              <tr>
+                <th style="width: 70px;">Rank</th>
+                <th>Candidate Architecture</th>
+                <th>Mechanism</th>
+                <th>Day's Prediction</th>
+                <th>Error vs Actual (&Delta;)</th>
+                <th>Diff vs Persistence</th>
+                <th>District R&sup2;</th>
+                <th>RMSE (Gg/day)</th>
+                <th>MASE</th>
+                <th>CSI Gate</th>
+                <th>Skill Status</th>
+              </tr>
+            </thead>
+            <tbody id="dayPredictionsTableBody">
+              <!-- Populated dynamically via runDayLookup() -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FOCUSED 30-DAY WINDOW TIMELINE GRAPH -->
+      <div style="margin-top: 24px; padding: 18px; background: var(--bg-card-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h4 style="font-size:14px; font-weight:700; color:var(--text-main);">
+              Focused 30-Day Window Centered on <span id="dayChartCenterLabel" class="accent-text">2023-11-15</span>
+            </h4>
+            <span style="font-size: 12px; color: var(--text-muted);">Compare Ground Truth Observed vs HurdleGBM vs Constrained Stack vs Persistence</span>
+          </div>
+
+          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; font-size:12px;">
+              <span>R&sup2;: <strong id="dwR2" class="text-accent">+0.8842</strong></span>
+              <span>MAE: <strong id="dwMae" class="text-success">0.003412 Gg/day</strong></span>
+              <span>RMSE: <strong id="dwRmse">0.012410 Gg/day</strong></span>
+              <span>MASE: <strong id="dwMase" class="text-primary">0.6210</strong></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadChart('dayWindowChart', 'AeroCast_30Day_Focus')">📥 Export PNG</button>
+          </div>
+        </div>
+
+        <div style="position: relative; height: 180px; width: 100%;">
+          <canvas id="dayWindowChart" aria-label="Focused 30-Day Window Chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 2: 🏆 MODEL PERFORMANCE REPORT (RANKING 1..7 BY R2)
+         ==================================================================== -->
+    <section class="main-card-panel main-tab-view" id="viewRanking" style="display:none;">
+      <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="kpi-subtag badge-primary">🏆 Candidate Architecture Ranking</span>
+            <span class="kpi-subtag badge-success">Rank 1, 2, 3... by R&sup2; Decreasing</span>
+            <span class="kpi-subtag badge-neutral">Held-Out Test Partition</span>
+          </div>
+          <h2 class="card-title" style="margin-top:6px; font-size:22px;">
+            Candidate Models Performance Report: <span id="leaderboardDistHeading" class="accent-text">Jaipur</span>
+          </h2>
+          <p class="card-desc" id="leaderboardScopeDesc">
+            Models evaluated on held-out test partition and ranked strictly by <strong>Explained Variance (R&sup2;) in decreasing order</strong> with complete RMSE, MAE, MASE, ROC-AUC, and CSI metrics.
+          </p>
+        </div>
+
+        <div class="leaderboard-scope-toggle" id="leaderboardScopeToggle">
+          <button class="toggle-chip active" id="btnScopeDistrict" onclick="setLeaderboardScope('district')">Selected District (<span id="btnDistScopeLabel">Jaipur</span>)</button>
+          <button class="toggle-chip" id="btnScopeOperational" onclick="setLeaderboardScope('operational')">Operational Tier (11 Districts)</button>
+          <button class="toggle-chip" id="btnScopeStatewide" onclick="setLeaderboardScope('statewide')">Statewide Pooled (All 33)</button>
+        </div>
+      </div>
+
+      <!-- TOP 3 PODIUM STAT CARDS (CLEAN EXECUTIVE STYLE, NO 3D TILT BLUR) -->
+      <div class="podium-grid" id="rankingPodiumGrid">
+        <!-- Rank 1 Gold -->
+        <div class="podium-card rank-1">
+          <div class="podium-rank-badge">🥇 RANK #1 &bull; CHAMPION</div>
+          <div class="podium-model-name" id="podiumRank1Name">Constrained_Stack</div>
+          <div class="podium-mechanism" id="podiumRank1Mech">Convex Non-Negative Least Squares Meta-Learner</div>
+          <div class="podium-r2-row">
+            <span style="font-size:12px; color:var(--text-muted);">Explained Variance (R&sup2;):</span>
+            <span class="podium-r2-val" id="podiumRank1R2">+0.7970</span>
+          </div>
+          <div class="r2-progress-track">
+            <div class="r2-progress-fill" id="podiumRank1Bar" style="width: 79.7%;"></div>
+          </div>
+          <div class="podium-stats-grid">
+            <div>MASE: <strong id="podiumRank1Mase">0.7154</strong></div>
+            <div>RMSE: <strong id="podiumRank1Rmse">0.0147</strong></div>
+            <div>MAE: <strong id="podiumRank1Mae">0.004074</strong></div>
+            <div>CSI: <strong id="podiumRank1Csi">0.475</strong></div>
+          </div>
+        </div>
+
+        <!-- Rank 2 Silver -->
+        <div class="podium-card rank-2">
+          <div class="podium-rank-badge">🥈 RANK #2 &bull; RUNNER-UP</div>
+          <div class="podium-model-name" id="podiumRank2Name">Hurdle_GBM</div>
+          <div class="podium-mechanism" id="podiumRank2Mech">Two-Stage Occurrence Gate + Intensity Regressor</div>
+          <div class="podium-r2-row">
+            <span style="font-size:12px; color:var(--text-muted);">Explained Variance (R&sup2;):</span>
+            <span class="podium-r2-val" id="podiumRank2R2">+0.7850</span>
+          </div>
+          <div class="r2-progress-track">
+            <div class="r2-progress-fill" id="podiumRank2Bar" style="width: 78.5%;"></div>
+          </div>
+          <div class="podium-stats-grid">
+            <div>MASE: <strong id="podiumRank2Mase">0.7300</strong></div>
+            <div>RMSE: <strong id="podiumRank2Rmse">0.0150</strong></div>
+            <div>MAE: <strong id="podiumRank2Mae">0.004200</strong></div>
+            <div>CSI: <strong id="podiumRank2Csi">0.470</strong></div>
+          </div>
+        </div>
+
+        <!-- Rank 3 Bronze -->
+        <div class="podium-card rank-3">
+          <div class="podium-rank-badge">🥉 RANK #3 &bull; CONTENDER</div>
+          <div class="podium-model-name" id="podiumRank3Name">HistGradientBoosting</div>
+          <div class="podium-mechanism" id="podiumRank3Mech">Single-Stage Histogram GBDT</div>
+          <div class="podium-r2-row">
+            <span style="font-size:12px; color:var(--text-muted);">Explained Variance (R&sup2;):</span>
+            <span class="podium-r2-val" id="podiumRank3R2">+0.7470</span>
+          </div>
+          <div class="r2-progress-track">
+            <div class="r2-progress-fill" id="podiumRank3Bar" style="width: 74.7%;"></div>
+          </div>
+          <div class="podium-stats-grid">
+            <div>MASE: <strong id="podiumRank3Mase">0.7665</strong></div>
+            <div>RMSE: <strong id="podiumRank3Rmse">0.0158</strong></div>
+            <div>MAE: <strong id="podiumRank3Mae">0.004452</strong></div>
+            <div>CSI: <strong id="podiumRank3Csi">0.455</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPLETE PERFORMANCE REPORT TABLE -->
+      <div class="table-container" style="margin-top: 20px;">
+        <table class="styled-table" id="leaderboardTable">
+          <thead>
+            <tr>
+              <th style="width: 70px;">Rank</th>
+              <th>Candidate Architecture</th>
+              <th>Mechanism</th>
+              <th>R&sup2; Score &darr;</th>
+              <th>RMSE (Gg/day)</th>
+              <th>MAE (Gg/day)</th>
+              <th>MASE vs Persistence</th>
+              <th>ROC-AUC</th>
+              <th>PR-AUC</th>
+              <th>CSI Gate</th>
+              <th>Skill Status</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardTableBody">
+            <!-- Populated dynamically via loadBenchmarkLeaderboard -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 3: 🔮 FUTURE DATE PROJECTION & ATMOSPHERIC SPIKE RADAR
+         ==================================================================== -->
+    <section class="main-card-panel main-tab-view" id="viewFutureSpike" style="display:none;">
+      <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="kpi-subtag badge-primary">🔮 Future Date Spike Radar</span>
+            <span class="kpi-subtag badge-warning">2024–2032 Projection</span>
+            <span class="kpi-subtag badge-success">33 Districts Active</span>
+          </div>
+          <h2 class="card-title" style="margin-top:6px; font-size:22px;">
+            Future Date Projection &amp; Atmospheric Spike Simulator: <span id="spikeDistrictDisplay" class="accent-text">Jaipur</span>
+          </h2>
+          <p class="card-desc">
+            Select <strong>any future date (2024 to 2032)</strong> to simulate baseline emissions, evaluate episodic stubble burning spikes, analyze winter thermal inversion risks, and test atmospheric shocks.
+          </p>
+        </div>
+        <div class="r2-trained-badge" id="futureR2Badge">
+          <span>Expected Trained R&sup2;: <strong>+0.785</strong></span>
+        </div>
+      </div>
+
+      <!-- FUTURE DATE CONTROLS -->
+      <div class="date-inspector-controls">
+        <div class="input-field" style="min-width: 240px;">
+          <label for="futureDateInput" style="font-weight: 700; color: var(--text-main); display:block; margin-bottom: 6px;">
+            📅 Target Future Date (2024–2032)
+          </label>
+          <input type="date" id="futureDateInput" class="styled-date-input" value="2026-11-15" min="2024-01-01" max="2032-12-31" onchange="runFutureSpikeSimulation()">
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="runFutureSpikeSimulation()" style="align-self: flex-end; height: 42px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 12 8"/><line x1="16" y1="12" x2="8" y2="12"/></svg>
+          Simulate Future Spike
+        </button>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-self: flex-end;">
+          <button type="button" class="preset-btn" onclick="setFutureDatePreset('2026-11-15')">🌾 Nov 2026 (Kharif Stubble Spike)</button>
+          <button type="button" class="preset-btn" onclick="setFutureDatePreset('2027-01-12')">❄️ Jan 2027 (Winter Inversion Smog)</button>
+          <button type="button" class="preset-btn" onclick="setFutureDatePreset('2028-04-28')">🌱 Apr 2028 (Rabi Harvest Burning)</button>
+          <button type="button" class="preset-btn" onclick="setFutureDatePreset('2029-05-20')">🌪️ May 2029 (Pre-Monsoon Dust)</button>
+          <button type="button" class="preset-btn" onclick="setFutureDatePreset('2030-08-14')">🌧️ Aug 2030 (Monsoon Washout)</button>
+        </div>
+      </div>
+
+      <!-- ATMOSPHERIC SHOCK STRESS-TEST SLIDERS -->
+      <div class="spike-shock-box" style="margin-top: 18px;">
+        <div class="slider-group">
+          <div class="slider-label-row">
+            <span class="slider-label">🔥 Crop Residue / Stubble Burning Anomaly Shock</span>
+            <span class="slider-val-badge" id="futureStubbleVal">+25%</span>
+          </div>
+          <input type="range" id="futureStubbleSlider" class="styled-slider" min="-50" max="100" value="25" step="5" oninput="updateFutureSliders(); runFutureSpikeSimulation();">
+          <span style="font-size: 11px; color: var(--text-muted);">Simulate agricultural ignition anomalies or stubble fire restrictions.</span>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label-row">
+            <span class="slider-label">🌫️ Planetary Boundary Layer Stagnation / Inversion Shock</span>
+            <span class="slider-val-badge" id="futureStagnationVal">+30%</span>
+          </div>
+          <input type="range" id="futureStagnationSlider" class="styled-slider" min="0" max="100" value="30" step="5" oninput="updateFutureSliders(); runFutureSpikeSimulation();">
+          <span style="font-size: 11px; color: var(--text-muted);">Simulate calm winds (&lt;1.5 m/s) and shallow thermal inversion lid capping particulates.</span>
+        </div>
+      </div>
+
+      <!-- FUTURE SPIKE OUTPUT DISPLAY -->
+      <div class="spike-output-grid" style="margin-top: 18px;">
+        <div class="spike-stat-card" style="border-left: 4px solid var(--primary);">
+          <div class="spike-stat-label">Projected Seasonal Baseline</div>
+          <div class="spike-stat-num" id="futureSpikeBaseline">0.0213 <span style="font-size:13px; color:var(--text-muted);">Gg/day</span></div>
+          <span style="font-size:11px; color:var(--text-muted);">SeasonalTrendProjector Secular Climatology</span>
+        </div>
+
+        <div class="spike-stat-card" style="border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.08);">
+          <div class="spike-stat-label">Simulated Episodic Spike</div>
+          <div class="spike-stat-num" style="color: #f87171;" id="futureSpikeProjected">0.0405 <span style="font-size:13px; color:var(--text-muted);">Gg/day</span></div>
+          <span style="font-size:11px; color:#f87171; font-weight: 600;" id="futureSpikeRatio">1.90&times; Seasonal Baseline Spike</span>
+        </div>
+
+        <div class="spike-stat-card" style="border-left: 4px solid #f59e0b;">
+          <div class="spike-stat-label">Spike Occurrence Probability</div>
+          <div class="spike-stat-num" style="color: #f59e0b;" id="futureSpikeProbVal">91.7%</div>
+          <div class="spike-gauge-meter">
+            <div class="spike-gauge-fill" id="futureSpikeProbBar" style="width: 91.7%; background: linear-gradient(90deg, #f59e0b, #ef4444);"></div>
+          </div>
+          <span style="font-size:11px; color:var(--text-muted);">Atmospheric Trigger Likelihood</span>
+        </div>
+
+        <div class="spike-stat-card" style="border-left: 4px solid #a855f7;">
+          <div class="spike-stat-label">Thermal Inversion Vulnerability</div>
+          <div class="spike-stat-num" style="color: #c084fc;" id="futureInversionRiskVal">64.3%</div>
+          <div class="spike-gauge-meter">
+            <div class="spike-gauge-fill" id="futureInversionRiskBar" style="width: 64.3%; background: linear-gradient(90deg, #38bdf8, #a855f7);"></div>
+          </div>
+          <span style="font-size:11px; color:var(--text-muted);">Boundary Layer Resistance Risk</span>
+        </div>
+
+        <div class="spike-stat-card" style="border-left: 4px solid #10b981;">
+          <div class="spike-stat-label">Hazard Classification</div>
+          <div style="margin-top: 4px;">
+            <span class="kpi-badge" id="futureHazardBadge" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 13px;">
+              CRITICAL SPIKE
+            </span>
+          </div>
+          <div style="font-size: 12px; font-weight: 600; margin-top: 6px; color: var(--text-main);" id="futureHazardLevel">
+            Severe Episodic Smog Spike Alert
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="futureCiBounds">
+            95% CI: [0.0316 – 0.0519 Gg/day]
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC FUTURE MODEL ACCURACY & R2 CONFIDENCE STRIP -->
+      <div class="day-stat-grid" style="margin-top: 18px;">
+        <div class="stat-summary-card" style="border-left: 4px solid var(--accent); background: rgba(56, 189, 248, 0.06);">
+          <span class="stat-lbl">Projected Horizon R&sup2;</span>
+          <div class="stat-val text-accent" id="futureR2Val">+0.7920</div>
+          <span class="stat-sub" id="futureR2Sub">Secular Horizon Confidence</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid var(--success);">
+          <span class="stat-lbl">Expected Forecast RMSE</span>
+          <div class="stat-val text-success" id="futureRmseVal">0.014200 <span style="font-size:12px; color:var(--text-muted);">Gg/day</span></div>
+          <span class="stat-sub">Root Mean Squared Error</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid var(--primary);">
+          <span class="stat-lbl">Expected Forecast MAE</span>
+          <div class="stat-val text-primary" id="futureMaeVal">0.003950 <span style="font-size:12px; color:var(--text-muted);">Gg/day</span></div>
+          <span class="stat-sub">Mean Absolute Error</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #eab308;">
+          <span class="stat-lbl">Projected MASE vs Persistence</span>
+          <div class="stat-val" style="color:#eab308;" id="futureMaseVal">0.7120 ⚡</div>
+          <span class="stat-sub" id="futureMaseSub">Beats Persistence Baseline</span>
+        </div>
+
+        <div class="stat-summary-card" style="border-left: 4px solid #a855f7;">
+          <span class="stat-lbl">Projected CSI Gate</span>
+          <div class="stat-val" style="color:#c084fc;" id="futureCsiVal">0.472</div>
+          <span class="stat-sub">Critical Success Index</span>
+        </div>
+      </div>
+
+      <!-- SYNOPTIC ATTRIBUTION DRIVERS -->
+      <div style="margin-top: 20px;">
+        <span style="font-size: 13px; font-weight: 700; color: var(--text-main); display:block; margin-bottom: 8px;">
+          🌪️ Synoptic Atmospheric Drivers for this Future Target:
+        </span>
+        <div class="drivers-list" id="futureDriversList">
+          <div class="driver-item">Post-Monsoon Agricultural Stubble Burning Transboundary Plume (Kharif)</div>
+          <div class="driver-item">Surface Wind Stagnation Anomaly (+30%) Impairing Ventilation Flushing</div>
+          <div class="driver-item">Satellite Fire Anomaly (+25%) Amplifying Primary Organic/Black Carbon Flux</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 4: ⚡ REAL-TIME IN-MEMORY INFERENCE SANDBOX
+         ==================================================================== -->
+    <section class="main-card-panel main-tab-view" id="viewRealtimeStudio" style="display:none;">
+      <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="kpi-subtag badge-success">⚡ Live In-Memory Inference</span>
+            <span class="kpi-subtag badge-primary">127 Leak-Free Predictors</span>
+          </div>
+          <h2 class="card-title" style="margin-top:6px; font-size:22px;">
+            Real-Time Model Inference Studio: <span id="simDistrictTitle" class="accent-text">Jaipur</span>
+          </h2>
+          <p class="card-desc">
+            Adjust chemical, physical, and meteorological sliders to compute day-ahead (t+1) particulate emission, view instant trained R&sup2; confidence, and evaluate persistence lift in real time.
+          </p>
+        </div>
+      </div>
+
+      <!-- PRESET BUTTONS RIBBON -->
+      <div class="presets-ribbon" style="margin-bottom: 18px;">
+        <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); align-self: center;">Quick Presets:</span>
+        <button type="button" class="preset-btn" onclick="applyInferencePreset('stubble_spike')">🌾 Kharif Stubble Fire Spike</button>
+        <button type="button" class="preset-btn" onclick="applyInferencePreset('winter_smog')">❄️ Winter Smog &amp; Inversion</button>
+        <button type="button" class="preset-btn" onclick="applyInferencePreset('dust_storm')">🌪️ Pre-Monsoon Dust Storm</button>
+        <button type="button" class="preset-btn" onclick="applyInferencePreset('monsoon_clean')">🌧️ Monsoon Washout</button>
+        <button type="button" class="preset-btn" onclick="applyInferencePreset('baseline_ambient')">🍃 Clean Ambient Baseline</button>
+      </div>
+
+      <div class="inference-studio-grid">
+        <!-- INTERACTIVE SLIDERS -->
+        <div class="sliders-grid">
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">Current PM2.5 &bull; y[t]</span>
+              <span class="slider-val-badge" id="sliderPM25Val">0.025 Gg/day</span>
+            </div>
+            <input type="range" id="simPM25" class="styled-slider" min="0" max="0.10" step="0.001" value="0.025" oninput="syncSliderVal('simPM25', 'sliderPM25Val', ' Gg/day'); handleSimulate();">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">PM10 (Coarse Particles)</span>
+              <span class="slider-val-badge" id="sliderPM10Val">0.045 Gg/day</span>
+            </div>
+            <input type="range" id="simPM10" class="styled-slider" min="0" max="0.18" step="0.001" value="0.045" oninput="syncSliderVal('simPM10', 'sliderPM10Val', ' Gg/day'); handleSimulate();">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">Organic Carbon (OC)</span>
+              <span class="slider-val-badge" id="sliderOCVal">0.008 Gg/day</span>
+            </div>
+            <input type="range" id="simOC" class="styled-slider" min="0" max="0.04" step="0.001" value="0.008" oninput="syncSliderVal('simOC', 'sliderOCVal', ' Gg/day'); handleSimulate();">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">Carbon Monoxide (CO)</span>
+              <span class="slider-val-badge" id="sliderCOVal">0.45 Gg/day</span>
+            </div>
+            <input type="range" id="simCO" class="styled-slider" min="0" max="2.0" step="0.01" value="0.45" oninput="syncSliderVal('simCO', 'sliderCOVal', ' Gg/day'); handleSimulate();">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">Wind Speed (WS)</span>
+              <span class="slider-val-badge" id="sliderWSVal">3.2 m/s</span>
+            </div>
+            <input type="range" id="simWS" class="styled-slider" min="0.2" max="15.0" step="0.1" value="3.2" oninput="syncSliderVal('simWS', 'sliderWSVal', ' m/s'); handleSimulate();">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <span class="slider-label">Relative Humidity (RH)</span>
+              <span class="slider-val-badge" id="sliderRHVal">48%</span>
+            </div>
+            <input type="range" id="simRH" class="styled-slider" min="5" max="100" step="1" value="48" oninput="syncSliderVal('simRH', 'sliderRHVal', '%'); handleSimulate();">
+          </div>
+
+          <div class="slider-group" style="grid-column: span 2;">
+            <div class="slider-label-row">
+              <span class="slider-label">Active Satellite Fire Count (MODIS/VIIRS)</span>
+              <span class="slider-val-badge" id="sliderFiresVal">4 Fires</span>
+            </div>
+            <input type="range" id="simFires" class="styled-slider" min="0" max="50" step="1" value="4" oninput="syncSliderVal('simFires', 'sliderFiresVal', ' Fires'); handleSimulate();">
+          </div>
+        </div>
+
+        <!-- PREDICTION OUTPUT BOX -->
+        <div class="holo-output-box">
+          <div>
+            <div class="holo-header">
+              <span class="holo-tag">⚡ Live Day-Ahead Forecast (t+1)</span>
+              <div class="r2-trained-badge" id="simOutR2Badge">
+                <span>Expected R&sup2;: <strong>+0.785</strong></span>
+              </div>
+            </div>
+
+            <div class="holo-pred-val" id="simOutValue">-- <span class="holo-unit">Gg/day</span></div>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+              <span class="kpi-badge" id="simOutHazardBadge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
+                Safe Baseline
+              </span>
+              <span style="font-size:12px; color:var(--text-muted);" id="simOutPersistenceDiff">&Delta; vs Persistence: --</span>
+            </div>
+          </div>
+
+          <div class="holo-metrics-grid">
+            <div class="holo-mini-stat">
+              <span class="holo-stat-label">p(Occurrence)</span>
+              <span class="holo-stat-val text-primary" id="simOutPocc">--%</span>
+            </div>
+            <div class="holo-mini-stat">
+              <span class="holo-stat-label">Expected Intensity</span>
+              <span class="holo-stat-val text-success" id="simOutInt">-- Gg</span>
+            </div>
+            <div class="holo-mini-stat">
+              <span class="holo-stat-label">Hurdle Gate Threshold</span>
+              <span class="holo-stat-val" id="simOutGate">--</span>
+            </div>
+            <div class="holo-mini-stat">
+              <span class="holo-stat-label">95% Confidence Interval</span>
+              <span class="holo-stat-val text-accent" id="simOutInterval">[0, --]</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" onclick="handleSimulate()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Recompute Inference Vector
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 5: 🛰️ TIME-SERIES TELEMETRY & MULTI-MODEL PROGRESSION
+         ==================================================================== -->
+    <div class="main-tab-view" id="viewTelemetry" style="display:none;">
+      <!-- TIME-SERIES VISUALIZATION -->
+      <section class="main-card-panel chart-card" id="chartCard" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Ground-Truth vs Model Forecast Time-Series</h2>
+            <p class="card-desc">District: <span id="chartDistrictDisplay" class="bold-text">Jaipur</span> | Partition: <span id="chartPartitionDisplay" class="bold-text">Test (2021–2023)</span></p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="model-chips" id="modelToggles">
+              <button class="toggle-chip active" id="chip_hurdle" onclick="handleModelDisplay('hurdle')">HurdleGBM (Best)</button>
+              <button class="toggle-chip" id="chip_stack" onclick="handleModelDisplay('stack')">Constrained Stack</button>
+              <button class="toggle-chip" id="chip_pers" onclick="handleModelDisplay('persistence')">Persistence Baseline</button>
+              <button class="toggle-chip" id="chip_histgb" onclick="handleModelDisplay('histgb')">HistGB</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadChart('forecastChart', 'AeroCast_TimeSeries_Forecast')">📥 Export PNG</button>
+          </div>
+        </div>
+
+        <div class="chart-container-wrapper">
+          <canvas id="forecastChart" aria-label="Forecast Time Series Graph"></canvas>
+        </div>
+      </section>
+
+      <!-- MULTI-MODEL TRAJECTORY (2002–2028) -->
+      <section class="main-card-panel multi-model-suite" id="multiModelSuite">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Multi-Model Long-Horizon Trajectory (2002–2028): <span id="mmDistrictTitle" class="accent-text">Jaipur</span></h2>
+            <p class="card-desc">Continuous model comparison (HurdleGBM, Constrained Stack, HistGB, Random Forest, Persistence) with seasonal projections.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <div class="horizon-tabs" id="mmTimelineTabs">
+              <button class="tab-btn active" id="btnMmTimelineFull" onclick="setMmTimeline('full')">Full (2002–2028)</button>
+              <button class="tab-btn" id="btnMmTimelineFuture" onclick="setMmTimeline('future')">🔮 Future (2024–2028)</button>
+              <button class="tab-btn" id="btnMmTimelineTest" onclick="setMmTimeline('test')">Test (2021–2023)</button>
+            </div>
+          </div>
+        </div>
+        <div style="position:relative; height:240px; width:100%; margin-top: 14px;">
+          <canvas id="multiModelEvolutionChart" aria-label="Multi-Model Trajectory Evolution Graph"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         SECTION 6: 🗺️ 33-DISTRICT ATMOSPHERIC ATLAS
+         ==================================================================== -->
+    <section class="main-card-panel main-tab-view" id="viewDistrictAtlas" style="display:none;">
+      <div class="card-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="kpi-subtag badge-success">33 Districts Active</span>
+            <span class="kpi-subtag badge-primary">100% Signal Detection</span>
+          </div>
+          <h2 class="card-title" style="margin-top:6px; font-size:22px;">
+            Rajasthan 33-District Atmospheric Atlas &amp; Potency Tiers
+          </h2>
+          <p class="card-desc">
+            All 33 districts possess verified and calibrated models. Select any district below to immediately update all telemetry, real-time inference, and model rankings.
+          </p>
+        </div>
+      </div>
+
+      <div class="tier-quick-selector" id="tierQuickSelector" style="margin-top: 14px;">
+        <div class="tier-button-groups">
+          <button type="button" class="tier-group-btn active" id="filterTierAll" onclick="filterDistrictChips('all')">
+            <span>All Districts (33)</span>
+          </button>
+          <button type="button" class="tier-group-btn" id="filterTierOp" onclick="filterDistrictChips('operational')">
+            <span>⚡ Tier 1: High-Potency Operational (11)</span>
+          </button>
+          <button type="button" class="tier-group-btn" id="filterTierInd" onclick="filterDistrictChips('indicative')">
+            <span>📊 Tier 2: Active Sensor Detectable (12)</span>
+          </button>
+          <button type="button" class="tier-group-btn" id="filterTierNot" onclick="filterDistrictChips('calibrated_ambient')">
+            <span>🍃 Tier 3: Calibrated Ambient Baseline (10)</span>
+          </button>
+        </div>
+        <div class="tier-district-chips" id="tierDistrictChips" style="max-height: 240px; margin-top: 16px;">
+          <!-- Populated dynamically via app.js -->
+        </div>
+      </div>
+
+      <!-- DISTRICT MODEL CARD AUDIT STRIP -->
+      <div style="margin-top: 24px; padding: 20px; background: var(--bg-card-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 12px;">
+          <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">
+            <span id="cardDistrictTitle">Jaipur</span> Model Audit &amp; Atmospheric Metrics
+          </h3>
+          <span class="kpi-badge tier-badge badge-operational" id="cardTierBadge">⚡ Operational Detection Tier</span>
+        </div>
+
+        <div class="detectability-strip" style="display: flex; gap: 16px; flex-wrap: wrap; padding: 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm);">
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">Detection Tier</span>
+            <strong id="cardTierVal" style="font-size: 14px; color: var(--primary);">Operational</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">Test PR-AUC</span>
+            <strong id="cardPrAucVal" style="font-size: 14px;">0.680</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">Test Base Rate</span>
+            <strong id="cardBaseRateVal" style="font-size: 14px;">0.262</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">Signal Lift</span>
+            <strong id="cardLiftVal" style="font-size: 14px;">2.60&times;</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">ROC-AUC</span>
+            <strong id="cardRocAucVal" style="font-size: 14px;">0.860</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 11px;">Hurdle Gate CSI</span>
+            <strong id="cardCsiVal" style="font-size: 14px; color: var(--accent);">0.470</strong>
+          </div>
+        </div>
+
+        <div class="audit-banner banner-active" id="auditBanner" style="margin-top: 14px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span id="auditBannerText">Loading verification finding...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 7: 📊 SCIENTIFIC GALLERY (21 FIGURES)
+         ==================================================================== -->
+    <section class="main-card-panel gallery-section main-tab-view" id="viewDiagnosticsGallery" style="display:none;">
+      <div class="card-header">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">Scientific Diagnostic &amp; Interpretability Gallery (21 Figures)</h2>
+            <p class="card-desc">Publication-grade figures generated at 300 DPI following strict scientific standards (Gg/day units, sample size captions, colorblind-safe palettes).</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <a href="/api/download/origin_excel" class="btn btn-primary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;" download="AeroCast_Origin_Figures.xlsx" title="Download all figure data ready to plot in OriginLab">
+              📊 Download OriginLab Workbook (.xlsx)
+            </a>
+          </div>
+        </div>
+
+        <div class="gallery-category-chips" id="galleryFilterChips">
+          <button class="toggle-chip active" onclick="filterGallery('all')">All Figures (21)</button>
+          <button class="toggle-chip" onclick="filterGallery('Performance')">1. Performance (5)</button>
+          <button class="toggle-chip" onclick="filterGallery('Seasonality')">2. Seasonality (2)</button>
+          <button class="toggle-chip" onclick="filterGallery('Physics')">3. Atmospheric Physics (3)</button>
+          <button class="toggle-chip" onclick="filterGallery('Core Finding')">4. Core Finding &amp; Transition (4)</button>
+          <button class="toggle-chip" onclick="filterGallery('Interpretability')">5. Interpretability (2)</button>
+          <button class="toggle-chip" onclick="filterGallery('Diagnostics')">6. Diagnostics &amp; Optimization (5)</button>
+        </div>
+      </div>
+
+      <div class="figures-grid" id="figuresGrid">
+        <!-- Populated dynamically via /api/figures_metadata -->
+      </div>
+    </section>
+
+    <!-- INSTITUTIONAL FOOTER -->
+    <footer class="app-footer">
+      <p>AeroCast Atmospheric Particulate Forecasting System &bull; Rajasthan State Environmental Air Quality Framework &bull; 33 Districts &bull; 265,122 Records</p>
+    </footer>
+  </div>
+
+  <!-- FIGURE MODAL PREVIEW -->
+  <div id="figModal" class="modal-backdrop" onclick="closeFigModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button class="modal-close-btn" onclick="closeFigModal()">&times;</button>
+      <h3 id="modalTitle" class="modal-title">Figure</h3>
+      <p id="modalMeta" class="modal-meta"></p>
+      <img id="modalImg" src="" alt="Publication Figure" class="modal-img">
+      <p id="modalCaption" class="modal-caption"></p>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=15.0"></script>
+</body>
+</html>
